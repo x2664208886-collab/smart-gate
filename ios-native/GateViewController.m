@@ -7,7 +7,9 @@
 
 @implementation GateViewController {
     ZJTKit *kit;
+    UILabel *titleL;
     UILabel *statusL;
+    NSMutableArray<UIButton *> *btns;
     UITableView *table;
     NSMutableArray<ZJTDeviceInfo *> *devices;
     UITextView *logView;
@@ -19,9 +21,9 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.view.backgroundColor = [UIColor colorWithWhite:0.05 alpha:1];
-    self.title = @"智能道闸";
 
     kit = [ZJTKit shared];
+    btns = [NSMutableArray array];
     devices = [NSMutableArray array];
     logs = [NSMutableArray array];
     ud = [NSUserDefaults standardUserDefaults];
@@ -43,27 +45,38 @@
             if (sself) [sself refreshStatus];
         });
     };
+
     [self buildUI];
     [self refreshStatus];
+}
+
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    return UIStatusBarStyleLightContent;
 }
 
 - (void)buildUI {
     CGFloat w = self.view.bounds.size.width;
 
-    statusL = [[UILabel alloc] initWithFrame:CGRectMake(12, 8, w - 24, 18)];
+    titleL = [[UILabel alloc] init];
+    titleL.text = @"智能道闸";
+    titleL.textColor = [UIColor whiteColor];
+    titleL.font = [UIFont boldSystemFontOfSize:18];
+    titleL.textAlignment = NSTextAlignmentCenter;
+    [self.view addSubview:titleL];
+
+    statusL = [[UILabel alloc] init];
     statusL.textColor = [UIColor colorWithRed:0.4 green:0.8 blue:0.4 alpha:1];
     statusL.font = [UIFont systemFontOfSize:13];
+    statusL.textAlignment = NSTextAlignmentCenter;
     [self.view addSubview:statusL];
 
-    NSArray *btns = @[@"扫描", @"连接", @"开闸", @"关闸", @"触发", @"自动开闸"];
-    CGFloat bw = (w - 28) / 3, bh = 46;
-    for (int i = 0; i < 6; i++) {
+    NSArray *titles = @[@"扫描", @"连接", @"开闸", @"关闸", @"触发", @"自动开闸"];
+    for (int i = 0; i < titles.count; i++) {
         UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
-        int col = i % 3, row = i / 3;
-        b.frame = CGRectMake(10 + col * (bw + 4), 34 + row * (bh + 6), bw, bh);
-        [b setTitle:btns[i] forState:UIControlStateNormal];
+        [b setTitle:titles[i] forState:UIControlStateNormal];
         b.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-        b.layer.cornerRadius = 8;
+        b.titleLabel.adjustsFontSizeToFitWidth = YES;
+        b.layer.cornerRadius = 9;
         b.layer.masksToBounds = YES;
         if (i == 2 || i == 3) {
             b.backgroundColor = [UIColor colorWithRed:0.86 green:0.30 blue:0.28 alpha:1];
@@ -75,50 +88,99 @@
         [b setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
         b.tag = i;
         [b addTarget:self action:@selector(onBtn:) forControlEvents:UIControlEventTouchUpInside];
+        [btns addObject:b];
         [self.view addSubview:b];
     }
 
-    table = [[UITableView alloc] initWithFrame:CGRectMake(0, 140, w, 200) style:UITableViewStylePlain];
+    table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     table.dataSource = self;
     table.delegate = self;
     table.backgroundColor = [UIColor colorWithWhite:0.08 alpha:1];
     table.separatorColor = [UIColor colorWithWhite:0.2 alpha:1];
+    table.rowHeight = 52;
     [self.view addSubview:table];
 
-    logView = [[UITextView alloc] initWithFrame:CGRectMake(0, 344, w, self.view.bounds.size.height - 344 - 20)];
+    logView = [[UITextView alloc] initWithFrame:CGRectZero];
     logView.backgroundColor = [UIColor colorWithWhite:0.03 alpha:1];
     logView.textColor = [UIColor colorWithRed:0.45 green:0.95 blue:0.45 alpha:1];
     logView.font = [UIFont fontWithName:@"Menlo" size:10] ?: [UIFont systemFontOfSize:10];
     logView.editable = NO;
+    logView.layer.cornerRadius = 6;
+    logView.layer.masksToBounds = YES;
     [self.view addSubview:logView];
+}
+
+/* 每次布局都按安全区重算，兼容刘海/灵动岛/底部指示条 */
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+
+    UIEdgeInsets safe = UIEdgeInsetsZero;
+    if (@available(iOS 11.0, *)) safe = self.view.safeAreaInsets;
+
+    CGFloat w = self.view.bounds.size.width;
+    CGFloat h = self.view.bounds.size.height;
+    CGFloat top = safe.top + 6;
+    CGFloat bottom = h - safe.bottom;
+
+    titleL.frame = CGRectMake(12, top, w - 24, 24);
+    top += 28;
+
+    statusL.frame = CGRectMake(12, top, w - 24, 18);
+    top += 24;
+
+    CGFloat gap = 6;
+    CGFloat bw = (w - 20 - gap * 2) / 3.0;
+    CGFloat bh = 48;
+    for (int i = 0; i < btns.count; i++) {
+        int col = i % 3, row = i / 3;
+        btns[i].frame = CGRectMake(10 + col * (bw + gap),
+                                   top + row * (bh + gap),
+                                   bw, bh);
+    }
+    top += 2 * bh + gap + 10;
+
+    CGFloat tableH = 190;
+    if (top + tableH > bottom - 120) tableH = MAX(90, bottom - 120 - top);
+    table.frame = CGRectMake(0, top, w, tableH);
+    top += tableH + 8;
+
+    CGFloat logH = MAX(80, bottom - top - 8);
+    logView.frame = CGRectMake(8, top, w - 16, logH);
 }
 
 - (void)refreshStatus {
     if (kit.state == ZJTLinkStateReady) {
         statusL.text = [NSString stringWithFormat:@"已连接 %@", selected.name ?: @""];
+        statusL.textColor = [UIColor colorWithRed:0.4 green:0.9 blue:0.5 alpha:1];
     } else if (kit.state == ZJTLinkStateScanning) {
         statusL.text = @"扫描中…";
+        statusL.textColor = [UIColor colorWithRed:0.95 green:0.75 blue:0.3 alpha:1];
     } else {
         statusL.text = @"未连接";
+        statusL.textColor = [UIColor colorWithWhite:0.55 alpha:1];
     }
 }
 
 - (void)onBtn:(UIButton *)b {
     switch (b.tag) {
-        case 0: { // 扫描
+        case 0: {
             [devices removeAllObjects];
+            [table reloadData];
             [kit startScan:nil];
             [self logAdd:@"扫描开始"];
+            __weak typeof(self) wself = self;
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.0 * NSEC_PER_SEC)),
                            dispatch_get_main_queue(), ^{
-                [self->devices setArray:[self->kit devices]];
-                [self->table reloadData];
-                [self logAdd:[NSString stringWithFormat:@"扫描到 %lu 台", (unsigned long)self->devices.count]];
-                [self->kit stopScan];
+                GateViewController *sself = wself;
+                if (!sself) return;
+                [sself->devices setArray:[sself->kit devices]];
+                [sself->table reloadData];
+                [sself logAdd:[NSString stringWithFormat:@"扫描到 %lu 台", (unsigned long)sself->devices.count]];
+                [sself->kit stopScan];
             });
             break;
         }
-        case 1: { // 连接
+        case 1: {
             if (!selected) { [self alert:@"请先在列表点选一台设备"]; return; }
             NSString *pwd = [ud stringForKey:@"ZJTPassword"] ?: @"12345678";
             [self askPassword:pwd handler:^(NSString *p) {
@@ -198,7 +260,7 @@
     }
     ZJTDeviceInfo *d = devices[ip.row];
     c.textLabel.text = d.name;
-    c.detailTextLabel.text = [NSString stringWithFormat:@"%@ rssi=%ld", d.serial ?: @"", (long)d.rssi];
+    c.detailTextLabel.text = [NSString stringWithFormat:@"%@  rssi=%ld", d.serial ?: @"", (long)d.rssi];
     return c;
 }
 
