@@ -63,7 +63,7 @@ jobs:
             -fobjc-arc -fblocks -O2 -Iios-native \
             -Wno-deprecated-declarations -Wno-nullability-completeness -Wno-unused-variable \
             -fuse-ld=lld \
-            -framework UIKit -framework Foundation -framework CoreBluetooth -framework CoreGraphics -framework QuartzCore \
+            -framework UIKit -framework Foundation -framework CoreBluetooth -framework CoreGraphics -framework QuartzCore -framework WebKit \
             ios-native/main.m ios-native/GateViewController.m \
             ios-native/ZJTConfig.m ios-native/ZJTFrame.m ios-native/ZJTRolling.m ios-native/ZJTDeviceManager.m \
             -o "build/智能道闸" 2>&1 | tail -40
@@ -75,6 +75,7 @@ jobs:
           cp "build/智能道闸" "Payload/智能道闸.app/"
           cp ios-native/Info.plist "Payload/智能道闸.app/"
           cp ios-native/*.png "Payload/智能道闸.app/" 2>/dev/null || true
+          cp -r www "Payload/智能道闸.app/www"
           ls "Payload/智能道闸.app/"
           zip -qr "智能道闸.ipa" Payload
           ls -lh "智能道闸.ipa"
