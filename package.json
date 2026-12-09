@@ -1,0 +1,17 @@
+{
+  "name": "smart-gate",
+  "version": "1.0.0",
+  "description": "智能道闸 - 蓝牙道闸控制台",
+  "private": true,
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/ios": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  },
+  "scripts": {
+    "build": "npx cap sync"
+  }
+}

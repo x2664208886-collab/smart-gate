@@ -1,0 +1,9 @@
+{
+  "appId": "com.zjt.smartgate",
+  "appName": "智能道闸",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https"
+  }
+}

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#c8544a">
+<title>蓝牙道闸 · 破解与控制台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="navbar">
+    <button class="nav-back" id="btnBack" hidden>‹ 返回</button>
+    <div class="nav-title" id="navTitle">控制台</div>
+    <button class="nav-menu" id="btnMenu">•••</button>
+  </header>
+
+  <div class="statusbar" id="statusBar">
+    <span class="dot" id="dotState"></span>
+    <span id="statusText">未连接</span>
+    <button class="btn sm w" id="btnRename" hidden>备注</button>
+    <span class="spacer"></span>
+    <span id="statusRssi"></span>
+  </div>
+
+  <main id="main">
+
+    <!-- ============ 1. 控制台（扫描+控制合一） ============ -->
+    <section class="page active" data-page="device">
+      <div class="scanrow">
+        <div class="switchwrap">
+          <span class="swlabel">蓝牙扫描</span>
+          <label class="switch">
+            <input type="checkbox" id="scanToggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <span class="muted" id="scanHint">打开开关后，在弹出的设备选择器中选设备</span>
+      </div>
+
+      <div class="grid2">
+        <button class="big ctrl-open hold" id="btnOpen">打开道闸</button>
+        <button class="big ctrl-close hold" id="btnClose">关闭道闸</button>
+        <button class="big ctrl-trigger" id="btnTrigger">触发识别</button>
+        <button class="big ctrl-auto" id="btnAuto">靠近自动开闸</button>
+      </div>
+      <p class="tip center">开闸 / 关闸需长按 1.5 秒 · 未连接时按钮无效</p>
+
+      <div class="list-head">
+        <span>设备列表 <b id="devCount">0</b></span>
+        <button class="btn b sm" id="btnManualScan">手动搜索</button>
+      </div>
+      <div class="devlist" id="devList">
+        <div class="empty">打开扫描开关或点「手动搜索」</div>
+      </div>
+
+      <h3 class="sech">密码自动测试 <span>（每档模块通用）</span></h3>
+      <div class="card">
+        <div class="kv"><span>字典</span>
+          <select id="dictSel">
+            <option value="quick">快速（12 条常用）</option>
+            <option value="full">全量（含组合）</option>
+          </select></div>
+        <div class="kv"><span>当前尝试</span><b id="dictNow">-</b></div>
+        <div class="kv"><span>结果</span><b id="dictResult">未开始</b></div>
+      </div>
+      <div class="row-actions">
+        <button class="btn r grow" id="btnDictStart">开始自动测试密码</button>
+        <button class="btn w" id="btnDictStop">停止</button>
+      </div>
+      <div class="progress"><div class="progress-fill" id="dictProgress"></div></div>
+
+      <div class="card">
+        <div class="kv"><span>滚动码破解</span><b id="rollState">未运行</b>
+          <button class="btn b sm" id="btnRoll">运行</button></div>
+        <div class="kv"><span>智能调试（参数）</span>
+          <button class="btn b sm" id="btnOpenParams">打开</button></div>
+      </div>
+
+      <h3 class="sech">已收藏（靠近自动执行）</h3>
+      <div class="devlist" id="favList">
+        <div class="empty">设备点 ★ 收藏，可备注并设置靠近自动开闸</div>
+      </div>
+    </section>
+
+    <!-- ============ 2. 破解五模块 ============ -->
+    <section class="page" data-page="crack">
+      <p class="tip">按加密分档自动测试，选择设备实际所属的档位进入对应模块</p>
+
+      <div class="crack-card m4" data-mod="brute">
+        <div class="cc-head"><b>⑤ 暴力破解</b><span class="badge b4">滚动密码自适应引擎</span></div>
+        <p>字典 → 掩码 → 数字递增 → 滚动预测 → 重放，五策略自动轮换，断点续跑，适配市面全部蓝牙道闸。</p>
+        <button class="btn b sm">进入模块</button>
+      </div>
+
+      <div class="crack-card m0" data-mod="plain">
+        <div class="cc-head"><b>① 明文档</b><span class="badge b0">明文+CRC</span></div>
+        <p>抓取开闸帧 → 校验算法穷举 → 直接重放。多数小厂道闸在此档。</p>
+        <button class="btn g sm">进入模块</button>
+      </div>
+
+      <div class="crack-card m1" data-mod="aes">
+        <div class="cc-head"><b>② AES 档</b><span class="badge b1">AES-128/ECB 硬编码密钥</span></div>
+        <p>密钥提取（hook/常量）→ 解密帧 → 伪造任意指令。</p>
+        <button class="btn g sm">进入模块</button>
+      </div>
+
+      <div class="crack-card m2" data-mod="challenge">
+        <div class="cc-head"><b>③ 挑战应答档</b><span class="badge b2">HMAC/滚动码</span></div>
+        <p>抓 nonce→response 对 → 算法还原 → 自动应答；含滚动码外推。</p>
+        <button class="btn g sm">进入模块</button>
+      </div>
+
+      <div class="crack-card m3" data-mod="bind">
+        <div class="cc-head"><b>④ 双向绑定档</b><span class="badge b3">绑定信息+会话密钥</span></div>
+        <p>绑定信息提取 → 密钥协商模拟 → 会话密钥接管。</p>
+        <button class="btn g sm">进入模块</button>
+      </div>
+    </section>
+
+    <!-- ============ 3. 智能（收藏+近场） ============ -->
+    <section class="page" data-page="smart">
+      <p class="tip">收藏设备后，当手机靠近该设备（连接建立或信号达标），自动执行设定动作</p>
+      <div class="devlist" id="smartList">
+        <div class="empty">还没有收藏设备</div>
+      </div>
+      <h3 class="sech">自动执行设置</h3>
+      <div class="card">
+        <div class="kv"><span>靠近触发</span>
+          <label class="switch small"><input type="checkbox" id="autoNear"><span class="slider"></span></label></div>
+        <div class="kv"><span>执行动作</span>
+          <select id="autoAction">
+            <option value="open">打开道闸</option>
+            <option value="close">关闭道闸</option>
+            <option value="trigger">触发识别</option>
+          </select></div>
+        <div class="kv"><span>触发范围</span>
+          <select id="autoRange">
+            <option value="near">近（1-3m）</option>
+            <option value="mid" selected>中（3-8m）</option>
+            <option value="far">远（8m+）</option>
+          </select></div>
+        <div class="kv"><span>重复抑制</span><b>同一设备 60 秒内只执行一次</b></div>
+      </div>
+    </section>
+
+    <!-- ============ 5. 日志 ============ -->
+    <section class="page" data-page="log">
+      <div class="row-actions">
+        <button class="btn b" id="btnLogClear">清空</button>
+        <button class="btn g" id="btnLogExport">导出</button>
+        <button class="btn w grow" id="btnProbe">开始抓帧</button>
+      </div>
+      <pre class="logbox" id="logBox">(暂无日志)</pre>
+      <h3 class="sech">口令样本 <span>（滚动码/密码测试用）</span></h3>
+      <pre class="logbox sm" id="sampleBox">(暂无)</pre>
+      <div class="row-actions">
+        <button class="btn b grow" id="btnAnalyze">分析滚动密码</button>
+      </div>
+      <pre class="logbox sm" id="analysisBox" hidden></pre>
+    </section>
+
+  </main>
+
+  <!-- 破解模块详情浮层 -->
+  <div class="sheet" id="crackSheet" hidden>
+    <div class="sheet-head">
+      <b id="sheetTitle">模块</b>
+      <button class="btn w sm" id="btnSheetClose">关闭</button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+
+  <!-- 参数面板浮层 -->
+  <div class="sheet" id="paramSheet" hidden>
+    <div class="sheet-head"><b>智能调试 · 参数</b>
+      <button class="btn w sm" id="btnParamClose">关闭</button></div>
+    <div class="sheet-body">
+      <div class="tabs" id="serialTabs">
+        <div class="tab active" data-port="1">RS485端口设置1</div>
+        <div class="tab" data-port="2">RS485端口设置2</div>
+      </div>
+      <div class="card">
+        <div class="frow"><label><i>*</i>波特率</label><input id="baudRate" value="19200" inputmode="numeric"></div>
+        <div class="frow"><label><i>*</i>数据位</label><input id="dataBits" value="8" inputmode="numeric"></div>
+        <div class="frow"><label><i>*</i>停止位</label><input id="stopBits" value="1" inputmode="decimal"></div>
+        <div class="frow"><label><i>*</i>校验位</label>
+          <select id="parity"><option value="0">无校验</option><option value="1">偶校验</option><option value="2">奇校验</option></select>
+        </div>
+        <div class="frow"><label><i>*</i>Led设备类型</label><input id="ledType" value="KF"></div>
+        <div class="frow"><label><i>*</i>显示屏行数</label><input id="screenRows" value="4" inputmode="numeric"></div>
+        <div class="frow"><label><i>*</i>滚动速度</label><input id="scrollSpeed" value="30" inputmode="numeric"></div>
+        <div class="frow"><label><i>*</i>播报音量</label><input id="volume" value="80" inputmode="numeric"></div>
+        <div class="frow"><label><i>*</i>485端口</label>
+          <select id="rs485Port"><option value="1">第一路</option><option value="2">第二路</option></select>
+        </div>
+        <div class="frow"><label><i>*</i>IP 地址</label><input id="ipAddress" value="192.168.0.10"></div>
+        <div class="frow"><label><i>*</i>屏显协议</label><input id="protocol" value="22" inputmode="numeric"></div>
+      </div>
+      <div class="row-actions">
+        <button class="btn w" id="btnParamReset">恢复出厂</button>
+        <button class="btn r grow" id="btnParamSave">保存并下发</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tabbtn active" data-go="device"><span>◎</span>控制</button>
+    <button class="tabbtn" data-go="crack"><span>✖</span>破解</button>
+    <button class="tabbtn" data-go="smart"><span>★</span>智能</button>
+    <button class="tabbtn" data-go="log"><span>≡</span>日志</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="proto.js"></script>
+<script src="ble.js"></script>
+<script src="rolling.js"></script>
+<script src="crack.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
