@@ -55,10 +55,12 @@ static NSString *jsonStr(NSString *s) {
     webView.scrollView.backgroundColor = [UIColor colorWithWhite:0.05 alpha:1];
     [self.view addSubview:webView];
 
-    NSURL *index = [[NSBundle mainBundle] URLForResource:@"www/index" withExtension:@"html"];
-    NSURL *base  = [[NSBundle mainBundle] URLForResource:@"www" withExtension:nil];
-    if (index) {
+    NSURL *base = [[NSBundle mainBundle] bundleURL];
+    NSURL *index = [base URLByAppendingPathComponent:@"www/index.html"];
+    if ([[NSFileManager defaultManager] fileExistsAtPath:index.path]) {
         [webView loadFileURL:index allowingReadAccessToURL:base];
+    } else {
+        [self js:@"document.write('www/index.html not found');"];
     }
 }
 
