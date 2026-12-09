@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>智能道闸</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.zjt.smartgate</string>
+    <key>CFBundleName</key>
+    <string>智能道闸</string>
+    <key>CFBundleDisplayName</key>
+    <string>智能道闸</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleVersion</key>
+    <string>1.0.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>MinimumOSVersion</key>
+    <string>14.0</string>
+    <key>UILaunchScreen</key>
+    <dict/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+    </array>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>需要蓝牙权限来连接道闸设备并控制开闸</string>
+    <key>NSBluetoothPeripheralUsageDescription</key>
+    <string>需要蓝牙权限来连接道闸设备并控制开闸</string>
+</dict>
+</plist>
