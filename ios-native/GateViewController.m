@@ -54,98 +54,109 @@
     return UIStatusBarStyleLightContent;
 }
 
+/* 全部用 Auto Layout：任意屏幕尺寸、任意安全区自动适配 */
 - (void)buildUI {
-    CGFloat w = self.view.bounds.size.width;
+    UIView *root = self.view;
+    UILayoutGuide *safe = root.safeAreaLayoutGuide;
 
     titleL = [[UILabel alloc] init];
     titleL.text = @"智能道闸";
     titleL.textColor = [UIColor whiteColor];
     titleL.font = [UIFont boldSystemFontOfSize:18];
     titleL.textAlignment = NSTextAlignmentCenter;
-    [self.view addSubview:titleL];
+    titleL.translatesAutoresizingMaskIntoConstraints = NO;
+    [root addSubview:titleL];
 
     statusL = [[UILabel alloc] init];
-    statusL.textColor = [UIColor colorWithRed:0.4 green:0.8 blue:0.4 alpha:1];
+    statusL.textColor = [UIColor colorWithWhite:0.55 alpha:1];
     statusL.font = [UIFont systemFontOfSize:13];
     statusL.textAlignment = NSTextAlignmentCenter;
-    [self.view addSubview:statusL];
+    statusL.translatesAutoresizingMaskIntoConstraints = NO;
+    [root addSubview:statusL];
+
+    UIStackView *col = [[UIStackView alloc] init];
+    col.axis = UILayoutConstraintAxisVertical;
+    col.spacing = 8;
+    col.distribution = UIStackViewDistributionFillEqually;
+    col.translatesAutoresizingMaskIntoConstraints = NO;
+    [root addSubview:col];
 
     NSArray *titles = @[@"扫描", @"连接", @"开闸", @"关闸", @"触发", @"自动开闸"];
-    for (int i = 0; i < titles.count; i++) {
-        UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
-        [b setTitle:titles[i] forState:UIControlStateNormal];
-        b.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-        b.titleLabel.adjustsFontSizeToFitWidth = YES;
-        b.layer.cornerRadius = 9;
-        b.layer.masksToBounds = YES;
-        if (i == 2 || i == 3) {
-            b.backgroundColor = [UIColor colorWithRed:0.86 green:0.30 blue:0.28 alpha:1];
-        } else if (i == 4) {
-            b.backgroundColor = [UIColor colorWithRed:0.30 green:0.55 blue:0.90 alpha:1];
-        } else {
-            b.backgroundColor = [UIColor colorWithRed:0.35 green:0.62 blue:0.30 alpha:1];
+    for (int r = 0; r < 2; r++) {
+        UIStackView *row = [[UIStackView alloc] init];
+        row.axis = UILayoutConstraintAxisHorizontal;
+        row.spacing = 8;
+        row.distribution = UIStackViewDistributionFillEqually;
+        for (int c = 0; c < 3; c++) {
+            int i = r * 3 + c;
+            UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
+            [b setTitle:titles[i] forState:UIControlStateNormal];
+            b.titleLabel.font = [UIFont boldSystemFontOfSize:15];
+            b.titleLabel.adjustsFontSizeToFitWidth = YES;
+            b.layer.cornerRadius = 9;
+            b.layer.masksToBounds = YES;
+            if (i == 2 || i == 3) {
+                b.backgroundColor = [UIColor colorWithRed:0.86 green:0.30 blue:0.28 alpha:1];
+            } else if (i == 4) {
+                b.backgroundColor = [UIColor colorWithRed:0.30 green:0.55 blue:0.90 alpha:1];
+            } else {
+                b.backgroundColor = [UIColor colorWithRed:0.35 green:0.62 blue:0.30 alpha:1];
+            }
+            [b setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+            b.tag = i;
+            [b addTarget:self action:@selector(onBtn:) forControlEvents:UIControlEventTouchUpInside];
+            b.translatesAutoresizingMaskIntoConstraints = NO;
+            [b.heightAnchor constraintEqualToConstant:46].active = YES;
+            [btns addObject:b];
+            [row addArrangedSubview:b];
         }
-        [b setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-        b.tag = i;
-        [b addTarget:self action:@selector(onBtn:) forControlEvents:UIControlEventTouchUpInside];
-        [btns addObject:b];
-        [self.view addSubview:b];
+        [col addArrangedSubview:row];
     }
 
-    table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
+    table = [[UITableView alloc] initWithFrame:CGRectMake(0, 0, 0, 0) style:UITableViewStylePlain];
     table.dataSource = self;
     table.delegate = self;
     table.backgroundColor = [UIColor colorWithWhite:0.08 alpha:1];
     table.separatorColor = [UIColor colorWithWhite:0.2 alpha:1];
     table.rowHeight = 52;
-    [self.view addSubview:table];
+    table.translatesAutoresizingMaskIntoConstraints = NO;
+    [root addSubview:table];
 
-    logView = [[UITextView alloc] initWithFrame:CGRectZero];
+    logView = [[UITextView alloc] initWithFrame:CGRectMake(0, 0, 0, 0)];
     logView.backgroundColor = [UIColor colorWithWhite:0.03 alpha:1];
     logView.textColor = [UIColor colorWithRed:0.45 green:0.95 blue:0.45 alpha:1];
     logView.font = [UIFont fontWithName:@"Menlo" size:10] ?: [UIFont systemFontOfSize:10];
     logView.editable = NO;
     logView.layer.cornerRadius = 6;
     logView.layer.masksToBounds = YES;
-    [self.view addSubview:logView];
-}
+    logView.translatesAutoresizingMaskIntoConstraints = NO;
+    [root addSubview:logView];
 
-/* 每次布局都按安全区重算，兼容刘海/灵动岛/底部指示条 */
-- (void)viewDidLayoutSubviews {
-    [super viewDidLayoutSubviews];
+    [NSLayoutConstraint activateConstraints:@[
+        [titleL.topAnchor constraintEqualToAnchor:safe.topAnchor constant:6],
+        [titleL.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:12],
+        [titleL.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-12],
+        [titleL.heightAnchor constraintEqualToConstant:24],
 
-    UIEdgeInsets safe = UIEdgeInsetsZero;
-    if (@available(iOS 11.0, *)) safe = self.view.safeAreaInsets;
+        [statusL.topAnchor constraintEqualToAnchor:titleL.bottomAnchor constant:2],
+        [statusL.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:12],
+        [statusL.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-12],
+        [statusL.heightAnchor constraintEqualToConstant:18],
 
-    CGFloat w = self.view.bounds.size.width;
-    CGFloat h = self.view.bounds.size.height;
-    CGFloat top = safe.top + 6;
-    CGFloat bottom = h - safe.bottom;
+        [col.topAnchor constraintEqualToAnchor:statusL.bottomAnchor constant:10],
+        [col.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:10],
+        [col.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-10],
 
-    titleL.frame = CGRectMake(12, top, w - 24, 24);
-    top += 28;
+        [table.topAnchor constraintEqualToAnchor:col.bottomAnchor constant:12],
+        [table.leadingAnchor constraintEqualToAnchor:root.leadingAnchor],
+        [table.trailingAnchor constraintEqualToAnchor:root.trailingAnchor],
+        [table.heightAnchor constraintEqualToAnchor:root.heightAnchor multiplier:0.28],
 
-    statusL.frame = CGRectMake(12, top, w - 24, 18);
-    top += 24;
-
-    CGFloat gap = 6;
-    CGFloat bw = (w - 20 - gap * 2) / 3.0;
-    CGFloat bh = 48;
-    for (int i = 0; i < btns.count; i++) {
-        int col = i % 3, row = i / 3;
-        btns[i].frame = CGRectMake(10 + col * (bw + gap),
-                                   top + row * (bh + gap),
-                                   bw, bh);
-    }
-    top += 2 * bh + gap + 10;
-
-    CGFloat tableH = 190;
-    if (top + tableH > bottom - 120) tableH = MAX(90, bottom - 120 - top);
-    table.frame = CGRectMake(0, top, w, tableH);
-    top += tableH + 8;
-
-    CGFloat logH = MAX(80, bottom - top - 8);
-    logView.frame = CGRectMake(8, top, w - 16, logH);
+        [logView.topAnchor constraintEqualToAnchor:table.bottomAnchor constant:8],
+        [logView.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:8],
+        [logView.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-8],
+        [logView.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-8],
+    ]];
 }
 
 - (void)refreshStatus {
