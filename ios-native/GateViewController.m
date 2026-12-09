@@ -84,9 +84,11 @@ static NSString *jsonStr(NSString *s) {
     [self js:@"window.zjtLog(\"SCAN start\");"];
     __weak typeof(self) wself = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [wself->kit stopScan];
-        [wself->scanDevices setArray:[wself->kit devices]];
-        [wself presentPicker];
+        GateViewController *sself = wself;
+        if (!sself) return;
+        [sself->kit stopScan];
+        [sself->scanDevices setArray:[sself->kit devices]];
+        [sself presentPicker];
     });
 }
 
