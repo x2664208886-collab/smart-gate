@@ -94,6 +94,7 @@ static NSString *jsonStr(NSString *s) {
         }
     }
     [scanDevices removeAllObjects];
+    [self js:@"window.zjtLog(\"NATIVE doScan called\");"];
     [kit startScan:nil];
     [self js:@"window.zjtLog(\"SCAN start\");"];
     __weak typeof(self) wself = self;
