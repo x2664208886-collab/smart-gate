@@ -1,6 +1,7 @@
 #import "GateViewController.h"
 #import "ZJTKit.h"
 #import <WebKit/WebKit.h>
+#import <CoreBluetooth/CoreBluetooth.h>
 
 static NSString *jsonStr(NSString *s) {
     NSData *d = [NSJSONSerialization dataWithJSONObject:@[s ?: @""] options:0 error:nil];
@@ -40,6 +41,10 @@ static NSString *jsonStr(NSString *s) {
 
     WKWebViewConfiguration *cfg = [WKWebViewConfiguration new];
     WKUserContentController *ucc = [WKUserContentController new];
+    // 文档开始就注入原生标志，JS 端据此走桥接分支
+    WKUserScript *flag = [[WKUserScript alloc] initWithSource:@"window.zjtNative = true;"
+        injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES];
+    [ucc addUserScript:flag];
     [ucc addScriptMessageHandler:self name:@"zjtBridge"];
     cfg.userContentController = ucc;
     cfg.allowsInlineMediaPlayback = YES;
@@ -79,6 +84,15 @@ static NSString *jsonStr(NSString *s) {
 }
 
 - (void)doScan {
+    // 蓝牙权限检查
+    if (@available(iOS 13.0, *)) {
+        CBManagerAuthorization auth = [CBCentralManager authorization];
+        if (auth == CBManagerAuthorizationDenied || auth == CBManagerAuthorizationRestricted) {
+            [self js:@"window.zjtLog(\"蓝牙权限被拒，请到 设置→隐私与安全→蓝牙 打开\");"];
+            [self js:@"window.zjtDevices && window.zjtDevices([]);"];
+            return;
+        }
+    }
     [scanDevices removeAllObjects];
     [kit startScan:nil];
     [self js:@"window.zjtLog(\"SCAN start\");"];
