@@ -29,15 +29,18 @@
     __weak typeof(self) wself = self;
     kit.logHandler = ^(NSString *line) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [wself->logs addObject:line];
-            if (wself->logs.count > 300) [wself->logs removeObjectAtIndex:0];
-            wself->logView.text = [wself->logs componentsJoinedByString:@"\n"];
-            [wself->logView scrollRangeToVisible:NSMakeRange(wself->logView.text.length - 1, 1)];
+            GateViewController *sself = wself;
+            if (!sself) return;
+            [sself->logs addObject:line];
+            if (sself->logs.count > 300) [sself->logs removeObjectAtIndex:0];
+            sself->logView.text = [sself->logs componentsJoinedByString:@"\n"];
+            [sself->logView scrollRangeToVisible:NSMakeRange(sself->logView.text.length - 1, 1)];
         });
     };
     kit.stateHandler = ^(ZJTLinkState st, NSError *e) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [wself refreshStatus];
+            GateViewController *sself = wself;
+            if (sself) [sself refreshStatus];
         });
     };
     [self buildUI];
@@ -62,9 +65,13 @@
         b.titleLabel.font = [UIFont boldSystemFontOfSize:15];
         b.layer.cornerRadius = 8;
         b.layer.masksToBounds = YES;
-        b.backgroundColor = (i == 2 || i == 3) ? [UIColor colorWithRed:0.86 green:0.30 blue:0.28 alpha:1]
-                         : (i == 4) ? [UIColor colorWithRed:0.30 green:0.55 blue:0.90 alpha:1]
-                         : [UIColor colorWithRed:0.35 green:0.62 blue:0.30 alpha:1];
+        if (i == 2 || i == 3) {
+            b.backgroundColor = [UIColor colorWithRed:0.86 green:0.30 blue:0.28 alpha:1];
+        } else if (i == 4) {
+            b.backgroundColor = [UIColor colorWithRed:0.30 green:0.55 blue:0.90 alpha:1];
+        } else {
+            b.backgroundColor = [UIColor colorWithRed:0.35 green:0.62 blue:0.30 alpha:1];
+        }
         [b setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
         b.tag = i;
         [b addTarget:self action:@selector(onBtn:) forControlEvents:UIControlEventTouchUpInside];
@@ -80,7 +87,7 @@
 
     logView = [[UITextView alloc] initWithFrame:CGRectMake(0, 344, w, self.view.bounds.size.height - 344 - 20)];
     logView.backgroundColor = [UIColor colorWithWhite:0.03 alpha:1];
-    logView.textColor = [UIColor colorWithRed:0.45 green:0.95 green:0.45 alpha:1];
+    logView.textColor = [UIColor colorWithRed:0.45 green:0.95 blue:0.45 alpha:1];
     logView.font = [UIFont fontWithName:@"Menlo" size:10] ?: [UIFont systemFontOfSize:10];
     logView.editable = NO;
     [self.view addSubview:logView];
@@ -104,10 +111,10 @@
             [self logAdd:@"扫描开始"];
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.0 * NSEC_PER_SEC)),
                            dispatch_get_main_queue(), ^{
-                [devices setArray:[kit devices]];
+                [self->devices setArray:[self->kit devices]];
                 [self->table reloadData];
                 [self logAdd:[NSString stringWithFormat:@"扫描到 %lu 台", (unsigned long)self->devices.count]];
-                [kit stopScan];
+                [self->kit stopScan];
             });
             break;
         }
@@ -125,12 +132,15 @@
             }];
             break;
         }
-        case 2: [self gate:ZJTGateActionOpen name:@"开闸"]; break;
-        case 3: [self gate:ZJTGateActionClose name:@"关闸"]; break;
-        case 4: [kit triggerRecognition:^(BOOL ok, NSError *e) {
-                    [self logAdd:ok ? @"触发识别 ok" : @"触发识别失败"];
-                }]; break;
-        case 5: [self gate:ZJTGateActionOpen name:@"自动开闸"]; break;
+        case 2: { [self gate:ZJTGateActionOpen name:@"开闸"]; break; }
+        case 3: { [self gate:ZJTGateActionClose name:@"关闸"]; break; }
+        case 4: {
+            [kit triggerRecognition:^(BOOL ok, NSError *e) {
+                [self logAdd:ok ? @"触发识别 ok" : @"触发识别失败"];
+            }];
+            break;
+        }
+        case 5: { [self gate:ZJTGateActionOpen name:@"自动开闸"]; break; }
     }
 }
 
