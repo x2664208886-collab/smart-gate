@@ -74,6 +74,8 @@ jobs:
           mkdir -p "Payload/智能道闸.app"
           cp "build/智能道闸" "Payload/智能道闸.app/"
           cp ios-native/Info.plist "Payload/智能道闸.app/"
+          cp ios-native/*.png "Payload/智能道闸.app/" 2>/dev/null || true
+          ls "Payload/智能道闸.app/"
           zip -qr "智能道闸.ipa" Payload
           ls -lh "智能道闸.ipa"
       - uses: actions/upload-artifact@v4
