@@ -27,12 +27,12 @@ jobs:
           npx cap add android
           npx cap sync android
           cd android
-          ./gradlew assembleRelease --no-daemon -q
-          ls -lh app/build/outputs/apk/release/
+          ./gradlew assembleDebug --no-daemon -q
+          ls -lh app/build/outputs/apk/debug/
       - uses: actions/upload-artifact@v4
         with:
           name: zhineng-daozha-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
   ipa:
