@@ -10,7 +10,7 @@ static NSString *jsonStr(NSString *s) {
     return [arr substringWithRange:NSMakeRange(1, arr.length - 2)];
 }
 
-@interface GateViewController () <WKScriptMessageHandler>
+@interface GateViewController () <WKNavigationDelegate>
 @end
 
 @implementation GateViewController {
@@ -40,16 +40,10 @@ static NSString *jsonStr(NSString *s) {
     };
 
     WKWebViewConfiguration *cfg = [WKWebViewConfiguration new];
-    WKUserContentController *ucc = [WKUserContentController new];
-    // 文档开始就注入原生标志，JS 端据此走桥接分支
-    WKUserScript *flag = [[WKUserScript alloc] initWithSource:@"window.zjtNative = true;"
-        injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES];
-    [ucc addUserScript:flag];
-    [ucc addScriptMessageHandler:self name:@"zjtBridge"];
-    cfg.userContentController = ucc;
     cfg.allowsInlineMediaPlayback = YES;
 
     webView = [[WKWebView alloc] initWithFrame:self.view.bounds configuration:cfg];
+    webView.navigationDelegate = self;
     webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     webView.backgroundColor = [UIColor colorWithWhite:0.05 alpha:1];
     webView.scrollView.backgroundColor = [UIColor colorWithWhite:0.05 alpha:1];
@@ -68,12 +62,28 @@ static NSString *jsonStr(NSString *s) {
     [webView evaluateJavaScript:code completionHandler:nil];
 }
 
-/* ---------- JS -> 原生 ---------- */
-- (void)userContentController:(WKUserContentController *)ucc didReceiveScriptMessage:(WKScriptMessage *)message {
-    if (![message.body isKindOfClass:[NSDictionary class]]) return;
-    NSDictionary *m = message.body;
-    NSString *type = m[@"type"];
+/* ---------- JS -> 原生（URL Scheme 桥：zjt://bridge?d=<json>） ---------- */
+- (void)webView:(WKWebView *)wv decidePolicyForNavigationAction:(WKNavigationAction *)action
+    decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    NSURL *u = action.request.URL;
+    if ([u.scheme isEqualToString:@"zjt"]) {
+        NSString *dataStr = nil;
+        for (NSURLQueryItem *item in [[NSURLComponents componentsWithURL:u resolvingAgainstBaseURL:NO] queryItems]) {
+            if ([item.name isEqualToString:@"d"]) dataStr = item.value;
+        }
+        if (dataStr) {
+            NSData *jd = [dataStr dataUsingEncoding:NSUTF8StringEncoding];
+            NSDictionary *m = [NSJSONSerialization JSONObjectWithData:jd options:0 error:nil];
+            if ([m isKindOfClass:[NSDictionary class]]) [self handleBridge:m];
+        }
+        decisionHandler(WKNavigationActionPolicyCancel);
+        return;
+    }
+    decisionHandler(WKNavigationActionPolicyAllow);
+}
 
+- (void)handleBridge:(NSDictionary *)m {
+    NSString *type = m[@"type"];
     if ([type isEqualToString:@"scan"]) {
         [self doScan];
     } else if ([type isEqualToString:@"connect"]) {
