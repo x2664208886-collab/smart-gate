@@ -62,6 +62,12 @@ static NSString *jsonStr(NSString *s) {
     [webView evaluateJavaScript:code completionHandler:nil];
 }
 
+/* 页面加载完成后注入原生标志，JS 据此判断走桥接分支 */
+- (void)webView:(WKWebView *)wv didFinishNavigation:(WKNavigation *)navigation {
+    [self js:@"window.zjtNative = true;"];
+    [self js:@"window.zjtLog && window.zjtLog(\"BRIDGE ready (native=true)\");"];
+}
+
 /* ---------- JS -> 原生（URL Scheme 桥：zjt://bridge?d=<json>） ---------- */
 - (void)webView:(WKWebView *)wv decidePolicyForNavigationAction:(WKNavigationAction *)action
     decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
